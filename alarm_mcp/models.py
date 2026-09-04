@@ -9,7 +9,14 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
-AlarmStatus = Literal["pending", "armed", "triggered", "cancelled", "error"]
+AlarmStatus = Literal[
+    "pending",
+    "armed",
+    "triggered",
+    "done",
+    "cancelled",
+    "error",
+]
 
 
 class Alarm(BaseModel):
