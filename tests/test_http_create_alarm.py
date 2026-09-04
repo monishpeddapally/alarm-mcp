@@ -132,6 +132,19 @@ class TestHttpCreateAlarm(unittest.TestCase):
         self.assertEqual(r.status_code, 200, r.text)
         self.assertTrue(r.json()["ok"])
 
+    def test_dismiss_alarm_persists_done_state(self):
+        from alarm_mcp.models import Store
+
+        created = self._post("/alarms", {"prompt": "BTC below 50k"}).json()
+        aid = created["alarm"]["id"]
+
+        r = self._post("/alarms/dismiss", {"alarm_id": aid})
+
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertTrue(r.json()["ok"])
+        reloaded = Store(Path(self._tmpdir) / "state.json")
+        self.assertEqual(reloaded.get(aid).status, "done")
+
 
 if __name__ == "__main__":
     unittest.main()
