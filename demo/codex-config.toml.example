@@ -1,0 +1,17 @@
+# Copy this block into ~/.codex/config.toml.
+# Export ALARM_MCP_TOKEN in the environment that launches Codex.
+
+[mcp_servers.alarms]
+url = "https://monish-alarms.fly.dev/mcp"
+bearer_token_env_var = "ALARM_MCP_TOKEN"
+required = true
+enabled_tools = [
+  "create_alarm",
+  "list_alarms",
+  "get_alarm",
+  "check_now",
+  "test_trigger",
+  "cancel_alarm",
+]
+default_tools_approval_mode = "prompt"
+tool_timeout_sec = 30
