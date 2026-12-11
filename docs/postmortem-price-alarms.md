@@ -4,7 +4,7 @@
 
 ## Impact
 
-Every price alarm the server accepted stayed `armed` forever. The service looked healthy: `/health` returned ok, checks ran on schedule, `error` was null, and `check_count` climbed. A user asking "wake me when BTC drops below $45,000" got a stored alarm that would never fire, and nothing in the logs said so.
+Every price alarm the server accepted stayed `armed` forever. The service looked healthy: `/health` returned ok, checks ran on schedule, `error` was null, and `check_count` climbed. A user asking "wake me when BTC drops below $45,000" got a stored alarm that would never fire, and nothing in the logs said so. Cricket alarms with a proper-noun condition still fired, which is why the bug survived — the service was half-working, not broken.
 
 Two distinct faults, found in one session by running the thing rather than reading it:
 
