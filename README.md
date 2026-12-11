@@ -107,7 +107,7 @@ Fly.io with a mounted volume for state — [DEPLOY.md](DEPLOY.md). Live at `http
 uv sync --group dev && uv run pytest -q
 ```
 
-Ten tests cover the paths that decide whether an alarm fires in production: numeric thresholds (above/below, alias resolution, unknown-asset guard, `47k` scaling), the keyword heuristic's proper-noun requirement, and the HTTP auth boundary (`/health` open, `/mcp` 401 without a token). CI runs them before every Fly deploy.
+26 tests cover the paths that decide whether an alarm fires in production: numeric thresholds (above/below, alias resolution, unknown-asset guard, `47k` scaling), the keyword heuristic's proper-noun requirement, the prompt classifier, the authenticated `POST /alarms` endpoint, and the HTTP auth boundary (`/health` open, `/mcp` 401 without a token). CI runs them before every Fly deploy.
 
 No LLM key is needed — these exercise the no-key fallbacks.
 
