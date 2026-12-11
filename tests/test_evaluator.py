@@ -89,3 +89,34 @@ def test_auth_boundary_and_health(tmp_path):
     assert client.get("/health").status_code == 200
     assert client.get("/mcp").status_code == 401
     assert client.post("/devices/register", json={"token": "x" * 40}).status_code == 401
+
+
+# --- both creation paths route the same way ---------------------------------
+
+def test_create_alarm_tool_classifies_without_a_hint():
+    """The MCP tool path used to skip the classifier that POST /alarms uses."""
+    import asyncio
+
+    from alarm_mcp import server
+
+    async def run():
+        return await server.create_alarm("ETH drops below $2,000")
+
+    alarm = asyncio.run(run())
+    assert alarm["source_hint"] == "price:ethereum"
+    assert alarm["poll_seconds"] == 60
+
+
+def test_explicit_hint_overrides_the_classifier():
+    import asyncio
+
+    from alarm_mcp import server
+
+    async def run():
+        return await server.create_alarm(
+            "ETH drops below $2,000", source_hint="cricket", poll_seconds=90
+        )
+
+    alarm = asyncio.run(run())
+    assert alarm["source_hint"] == "cricket"
+    assert alarm["poll_seconds"] == 90
