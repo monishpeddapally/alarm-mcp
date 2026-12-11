@@ -120,3 +120,27 @@ def test_explicit_hint_overrides_the_classifier():
     alarm = asyncio.run(run())
     assert alarm["source_hint"] == "cricket"
     assert alarm["poll_seconds"] == 90
+
+
+# --- device token persistence ------------------------------------------------
+
+def test_token_store_roundtrip_and_corrupt_file(tmp_path):
+    """Tokens must survive a restart, and a corrupt file must not kill startup."""
+    from pathlib import Path
+
+    from alarm_mcp.apns import TokenStore
+
+    path = tmp_path / "apns_tokens.json"
+    store = TokenStore(path)
+    store.add("tok-abc", meta={"platform": "ios"})
+    store.add("  tok-def  ")          # whitespace stripped on write
+    assert sorted(store.all()) == ["tok-abc", "tok-def"]
+
+    reloaded = TokenStore(path)       # fresh process reads the same file
+    assert sorted(reloaded.all()) == ["tok-abc", "tok-def"]
+
+    reloaded.remove("tok-abc")
+    assert reloaded.all() == ["tok-def"]
+
+    path.write_text("{not json")
+    assert TokenStore(path).all() == []
