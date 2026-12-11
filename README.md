@@ -9,6 +9,8 @@ An MCP server that turns a plain-English condition into a real alarm. A model ca
 
 Runs as a deployed HTTP service, not a local demo: bearer-token auth, an unauthenticated `/health` endpoint wired to the container healthcheck, persisted alarm and device state, and structured error evidence on every failed check. The streaming transport is served by raw ASGI middleware — see [The streaming bug](#the-streaming-bug).
 
+Live: `https://monish-alarms.fly.dev` · 29 tests in CI · [postmortem](docs/postmortem-price-alarms.md) for the bug that made price alarms silently never fire.
+
 Two creation paths share one classifier: `POST /alarms` for HTTP clients and the `create_alarm` MCP tool for LLM clients, so a condition routes to the same source and cadence either way.
 
 ## Tools
