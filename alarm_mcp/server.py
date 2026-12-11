@@ -145,6 +145,18 @@ async def create_alarm(
             News/price: 60-300s recommended.
     """
     poll_seconds = max(5, int(poll_seconds))
+
+    # The MCP tool path skipped the classifier that POST /alarms uses, so a
+    # caller passing no source_hint got keyword routing instead of the parsed
+    # price:asset hint. Classify when the caller did not override it, and adopt
+    # the category's cadence unless the caller asked for something faster.
+    if not source_hint:
+        trigger = classify(condition)
+        source_hint = trigger.source_hint
+        suggested = suggest_poll_seconds(trigger)
+        if poll_seconds >= 30:
+            poll_seconds = max(5, suggested)
+
     alarm = Alarm(
         condition=condition.strip(),
         label=(label or condition).strip(),
