@@ -113,6 +113,8 @@ uv sync --group dev && uv run pytest -q
 
 No LLM key is needed — these exercise the no-key fallbacks. Both creation paths are covered: `POST /alarms` and the `create_alarm` MCP tool now share one classifier, so a condition routes to the same source and cadence either way, and an explicit `source_hint` still wins.
 
+How the suite came to exist, and what it caught: [docs/postmortem-price-alarms.md](docs/postmortem-price-alarms.md).
+
 ## Limits
 
 - Data freshness is whatever the source page gives; cricket a few seconds behind broadcast, news minutes. Nothing here is second-critical.
