@@ -74,3 +74,4 @@ create_alarm("ETH drops below $2,000")
 - Alert on "alarm armed for N polls without firing" — the signal that would have caught fault 1 on day one.
 - Emit a metric per check outcome (fired / not-fired / unroutable) so the failure mode is visible in a dashboard rather than in a log line nobody reads.
 - The APNs push path is untested end to end; it needs a real device token.
+- The CI deploy job fails on every push because `FLY_API_TOKEN` is not set as a repository secret. Tests gate the deploy correctly, but nothing has actually shipped from CI yet — set the secret with `fly tokens create deploy`.
