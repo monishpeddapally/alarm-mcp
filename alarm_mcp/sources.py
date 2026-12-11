@@ -205,7 +205,16 @@ async def price_snapshot(asset_ids: list[str]) -> str:
     if not data:
         return "[price] no data"
     lines = [f"{k}: ${v.get('usd', '?')}" for k, v in data.items()]
-    return "[price snapshot]\n" + "\n".join(lines)
+    # CoinGecko keys are API ids ("ethereum"); conditions say "eth". Emit both so
+    # an evaluator matching on the user's own word finds its row.
+    aliases = {"bitcoin": ["bitcoin", "btc"], "ethereum": ["ethereum", "eth"],
+               "solana": ["solana", "sol"], "dogecoin": ["dogecoin", "doge"]}
+    extra = []
+    for k, v in data.items():
+        for alias in aliases.get(k, []):
+            if alias != k:
+                extra.append(f"{alias}: ${v.get('usd', '?')}")
+    return "[price snapshot]\n" + "\n".join(lines + extra)
 
 
 # ---------------------------------------------------------------------------

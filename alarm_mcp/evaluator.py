@@ -6,6 +6,7 @@ keyword heuristic if no key is configured, so the server still functions.
 from __future__ import annotations
 
 import json
+import operator
 import os
 import re
 from dataclasses import dataclass
@@ -44,7 +45,88 @@ async def evaluate(condition: str, snapshot: str) -> Verdict:
             # fall back rather than crash the polling loop
             return _heuristic(condition, snapshot, fallback_reason=f"llm error: {e}")
 
+    numeric = _numeric_threshold(condition, snapshot)
+    if numeric is not None:
+        return numeric
+
     return _heuristic(condition, snapshot, fallback_reason="no ANTHROPIC_API_KEY set")
+
+
+# ---------------------------------------------------------------------------
+# Numeric threshold path (used when no LLM key is configured)
+# ---------------------------------------------------------------------------
+
+_COMPARATORS = {
+    "above": operator.gt, "over": operator.gt, "greater than": operator.gt,
+    "more than": operator.gt, "exceeds": operator.gt, "hits": operator.ge,
+    "reaches": operator.ge, "at least": operator.ge, "below": operator.lt,
+    "under": operator.lt, "less than": operator.lt, "drops below": operator.lt,
+    "falls below": operator.lt, "underneath": operator.lt, "drops under": operator.lt,
+}
+
+
+def _numeric_threshold(condition: str, snapshot: str) -> Optional[Verdict]:
+    """Fire on a plain 'X above/below N' condition without an LLM.
+
+    Handles the price-style conditions the keyword heuristic can never fire
+    on: there is no capitalised proper noun and no cricket keyword, so the
+    heuristic always returned False even with live data in hand.
+    """
+    m = re.search(
+        r"(?P<asset>[A-Za-z][\w ]*?)\s*"
+        r"(?P<op>above|over|greater than|more than|exceeds|hits|reaches|"
+        r"at least|below|under|less than|drops below|falls below|drops under)\s*\$?\s*"
+        r"(?P<num>[\d,]+(?:\.\d+)?)\s*(?P<suffix>k|m|b|thousand|million|billion)?\b",
+        condition, flags=re.I,
+    )
+    if not m:
+        return None
+
+    # "BTC is above $50,000" → asset "btc"; strip the copula so it isn't captured.
+    raw_asset = re.sub(r"\b(is|are|goes|go|currently|now|right now)\b", " ",
+                       m.group("asset"), flags=re.I)
+    words = re.findall(r"[a-z]+", raw_asset.lower())
+    asset = words[-1] if words else ""
+    aliases = {"btc": "bitcoin", "eth": "ethereum", "sol": "solana"}
+    asset = aliases.get(asset, asset)
+
+    line = None
+    values: list[float] = []
+    if asset and not any(a in asset for a in ("price", "coin", "token")):
+        # An unknown asset name must not silently borrow another row's number.
+        line = next((ln for ln in snapshot.splitlines() if asset in ln.lower()), None)
+        if line is None:
+            return Verdict(
+                fired=False,
+                confidence=0.2,
+                evidence=snapshot[:200],
+                summary=f"snapshot has no {asset!r} value",
+            )
+        nums = [float(v.replace(",", "")) for v in re.findall(r"\$([\d,]+(?:\.\d+)?)", line)]
+        if not nums:
+            return None
+        values = [nums[-1]]
+    else:
+        # No usable asset name: fall back to every dollar figure on the snapshot.
+        values = [float(v.replace(",", "")) for v in re.findall(r"\$([\d,]+(?:\.\d+)?)", snapshot)]
+        if not values:
+            return None
+
+    target = float(m.group("num").replace(",", ""))
+    unit = (m.group("suffix") or "").lower()
+    scale = {"k": 1_000, "thousand": 1_000, "m": 1_000_000, "million": 1_000_000,
+             "b": 1_000_000_000, "billion": 1_000_000_000}.get(unit, 1)
+    target *= scale
+
+    compare = _COMPARATORS[m.group("op").lower()]
+    actual = max(values) if asset else values[-1]
+    fired = compare(actual, target)
+    return Verdict(
+        fired=fired,
+        confidence=0.95 if fired else 0.4,
+        evidence=(line.strip()[:200] if line else f"${actual:,.2f}"),
+        summary=f"{m.group('op')} ${target:,.2f}: actual ${actual:,.2f}",
+    )
 
 
 async def _evaluate_claude(
