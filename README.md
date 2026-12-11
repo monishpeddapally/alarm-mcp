@@ -76,10 +76,18 @@ async def __call__(self, scope, receive, send):
     if scope["type"] != "http":
         await self.app(scope, receive, send)          # websocket/lifespan untouched
         return
+    path = scope.get("path", "")
     if path in ("/health", "/") or path.startswith("/.well-known/"):
         await self.app(scope, receive, send)          # healthcheck + discovery stay open
         return
-    if not authorized(scope):
+    if not expected_token:                            # misconfigured, not open
+        await JSONResponse({"error": "server is missing ALARM_MCP_TOKEN env var"},
+                           status_code=503)(scope, receive, send)
+        return
+    headers = {k.decode().lower(): v.decode() for k, v in scope.get("headers", [])}
+    auth = headers.get("authorization", "")
+    if not (auth.lower().startswith("bearer ")
+            and auth.split(None, 1)[1].strip() == expected_token):
         await JSONResponse({"error": "unauthorized"}, status_code=401)(scope, receive, send)
         return
     await self.app(scope, receive, send)              # body never buffered
