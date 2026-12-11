@@ -109,7 +109,7 @@ uv sync --group dev && uv run pytest -q
 
 26 tests cover the paths that decide whether an alarm fires in production: numeric thresholds (above/below, alias resolution, unknown-asset guard, `47k` scaling), the keyword heuristic's proper-noun requirement, the prompt classifier, the authenticated `POST /alarms` endpoint, and the HTTP auth boundary (`/health` open, `/mcp` 401 without a token). CI runs them before every Fly deploy.
 
-No LLM key is needed — these exercise the no-key fallbacks.
+No LLM key is needed — these exercise the no-key fallbacks. Both creation paths are covered: `POST /alarms` and the `create_alarm` MCP tool now share one classifier, so a condition routes to the same source and cadence either way.
 
 ## Limits
 
